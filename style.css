@@ -64,3 +64,5 @@ button.copy{font-size:11px;padding:3px 9px;border-radius:7px;white-space:nowrap}
 /* 후기/메뉴 URL 링크 */
 .detail-body a,.table-wrap td a{color:#447977;text-decoration:underline;word-break:break-all;font-weight:700}
 .detail-body a:hover,.table-wrap td a:hover{color:var(--ink)}
+
+.edit-tools{display:flex;flex-wrap:wrap;gap:8px}#saveNow{background:#e8f5eb;border-color:#267858;color:#176344}@media(max-width:600px){.section-heading{flex-wrap:wrap}.edit-tools{width:100%}.edit-tools button{flex:1}}
