@@ -74,7 +74,26 @@ $('hotelForm').onsubmit=e=>{e.preventDefault();const h={};for(const key of ['nam
 const WX_URL='https://api.open-meteo.com/v1/forecast?latitude=31.2222&longitude=121.4581&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FShanghai&forecast_days=5';
 const WX_TTL=24*60*60*1000;
 let wxSelectedDay=null,wxHourly=null;
-function renderHourly(day){wxSelectedDay=day;const panel=$('wxHourPanel'),out=$('wxHours'),hourly=wxHourly;if(!panel||!out||!hourly?.time)return;const rows=hourly.time.map((t,i)=>({t,i})).filter(x=>x.t.startsWith(day+'T'));panel.hidden=false;$('wxHourTitle').textContent=day+' 시간별 날씨';if(!rows.length){out.innerHTML='<p>해당 날짜의 시간별 예보가 아직 제공되지 않습니다.</p>';return;}out.innerHTML=rows.map(({t,i})=>{const temp=hourly.temperature_2m?.[i],wind=hourly.wind_speed_10m?.[i],gust=hourly.wind_gusts_10m?.[i],rain=hourly.precipitation_probability?.[i];const speed=Number.isFinite(wind)?Math.round(wind):null;const level=speed===null?'확인 불가':speed<10?'약함':speed<20?'보통':speed<30?'강함':'매우 강함';return '<div class="wx-hour"><b>'+t.slice(11,16)+'</b><span>'+(WMO_ICON[hourly.weather_code?.[i]]||'🌡️')+'</span><strong>'+(Number.isFinite(temp)?Math.round(temp)+'°C':'–')+'</strong><span>바람 '+(speed===null?'–':speed+' km/h')+' <small>('+level+')</small></span><span>돌풍 '+(Number.isFinite(gust)?Math.round(gust)+' km/h':'–')</span><span>강수 '+(Number.isFinite(rain)?Math.round(rain)+'%':'–')+'</span></div>';}).join('');document.querySelectorAll('[data-wx-day]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wxDay===day)));}
+function renderHourly(day){
+ wxSelectedDay=day;
+ const panel=$('wxHourPanel'),out=$('wxHours'),h=wxHourly;
+ if(!panel||!out||!h||!Array.isArray(h.time))return;
+ const rows=h.time.map((t,i)=>({t,i})).filter(x=>x.t.startsWith(day+'T'));
+ panel.hidden=false;
+ $('wxHourTitle').textContent=day+' 시간별 날씨';
+ out.replaceChildren();
+ if(!rows.length){out.textContent='해당 날짜의 시간별 예보가 없습니다.';return;}
+ for(const {t,i} of rows){
+  const div=document.createElement('div');div.className='wx-hour';
+  const temp=h.temperature_2m?.[i],wind=h.wind_speed_10m?.[i],gust=h.wind_gusts_10m?.[i],rain=h.precipitation_probability?.[i];
+  const speed=Number.isFinite(wind)?Math.round(wind):null;
+  const level=speed===null?'정보 없음':speed<10?'약함':speed<20?'보통':speed<30?'강함':'매우 강함';
+  const values=[t.slice(11,16),WMO_ICON[h.weather_code?.[i]]||'🌡️',Number.isFinite(temp)?Math.round(temp)+'°C':'–','바람 '+(speed===null?'–':speed+' km/h')+' ('+level+')','돌풍 '+(Number.isFinite(gust)?Math.round(gust)+' km/h':'–'),'강수 '+(Number.isFinite(rain)?Math.round(rain)+'%':'–')];
+  values.forEach((v,n)=>{const el=document.createElement(n===0?'b':n===2?'strong':'span');el.textContent=v;div.appendChild(el);});
+  out.appendChild(div);
+ }
+ document.querySelectorAll('[data-wx-day]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wxDay===day)));
+}
 const WMO_TEXT={0:'맑음',1:'거의 맑음',2:'구름 조금',3:'흐림',45:'안개',48:'서리 낀 안개',51:'약한 이슬비',53:'이슬비',55:'강한 이슬비',56:'얼어붙는 이슬비',57:'강한 얼어붙는 이슬비',61:'약한 비',63:'비',65:'강한 비',66:'얼어붙는 비',67:'강한 얼어붙는 비',71:'약한 눈',73:'눈',75:'강한 눈',77:'진눈깨비',80:'약한 소나기',81:'소나기',82:'강한 소나기',85:'약한 눈소나기',86:'눈소나기',95:'뇌우',96:'뇌우·우박',99:'뇌우·우박'};
 const WMO_ICON={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌧️',56:'🌧️',57:'🌧️',61:'🌦️',63:'🌧️',65:'🌧️',66:'🌧️',67:'🌧️',71:'🌨️',73:'❄️',75:'❄️',77:'🌨️',80:'🌦️',81:'🌦️',82:'⛈️',85:'🌨️',86:'🌨️',95:'⛈️',96:'⛈️',99:'⛈️'};
 function renderWeather(w){const code=w.weather_code,t=String(w.time||'').match(/([0-9]{2}:[0-9]{2})$/);$('wxIcon').textContent=WMO_ICON[code]||'🌡️';$('wxTemp').textContent=Math.round(w.temperature_2m)+'°C';$('wxDesc').textContent=(WMO_TEXT[code]||'날씨 확인')+' · 상하이';$('wxFeels').textContent=Math.round(w.apparent_temperature)+'°C';$('wxHum').textContent=Math.round(w.relative_humidity_2m)+'%';$('wxWind').textContent=Math.round(w.wind_speed_10m)+'km/h';$('wxTime').textContent=t?'현지 '+t[1]+' 기준':'';}
